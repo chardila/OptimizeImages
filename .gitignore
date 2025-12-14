@@ -1,0 +1,26 @@
+# Backup files created by the script
+*.backup
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+.directory
+
+# Thumbnails
+._*
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Test images (optional - uncomment if you want to ignore test files)
+# test/
+# examples/
