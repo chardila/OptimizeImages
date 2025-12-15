@@ -5,8 +5,8 @@ A powerful bash script to optimize JPG and PNG images by reducing file size whil
 ## Features
 
 - ✅ **Automatic Image Optimization**: Reduces image file size to under 500KB
-- 🖼️ **Format Support**: Handles both JPG and PNG images
-- 🔄 **PNG to JPG Conversion**: Automatically converts PNG files to JPG for better compression
+- 🖼️ **Format Support**: Handles JPG, PNG, and HEIC images
+- 🔄 **Format Conversion**: Automatically converts PNG and HEIC files to JPG for better compatibility and compression
 - 📏 **Smart Resizing**: Resizes images to a maximum width of 1200px while maintaining aspect ratio
 - 🎯 **Quality Control**: Iteratively adjusts quality (85% to 60%) to meet size requirements
 - 🔒 **Safe Processing**: Creates automatic backups of original files
@@ -35,6 +35,10 @@ brew install imagemagick jpegoptim
 ```bash
 sudo dnf install ImageMagick jpegoptim
 ```
+
+> [!NOTE]
+> For HEIC support, ensure your ImageMagick installation includes the HEIC delegate (usually provided by `libheif`).
+> You can verify this by running: `convert -list format | grep HEIC`
 
 ## Installation
 
@@ -71,6 +75,11 @@ chmod +x optimize-image.sh
 ./optimize-image.sh screenshot.png
 ```
 
+**Optimize a HEIC image (will be converted to JPG):**
+```bash
+./optimize-image.sh photo.heic
+```
+
 **Optimize with absolute path:**
 ```bash
 ./optimize-image.sh /home/user/Pictures/vacation.jpg
@@ -94,6 +103,12 @@ chmod +x optimize-image.sh
 3. **Conversion**: Converts PNG to JPG format
 4. **Optimization**: Applies the same JPG optimization process described above
 5. **Replacement**: Replaces the original PNG file with the optimized JPG
+
+### For HEIC Images
+
+1. **Conversion**: Converts HEIC to JPG format
+2. **Optimization**: Applies the same JPG optimization process described above
+3. **Replacement**: Content is replaced by the new JPG file (original HEIC is deleted)
 
 ## Output
 
@@ -146,6 +161,10 @@ Install jpegoptim using the package manager for your operating system (see Prere
 ### "The file is not a valid JPG or PNG image"
 
 Ensure the file is actually an image and not corrupted. The script validates files using MIME type detection.
+
+### "delegate failed" or HEIC errors
+
+If processing HEIC files fails, your ImageMagick installation might lack HEIC support. You may need to install `libheif-examples` or `imagemagick-heic` depending on your distro, or compile ImageMagick with `--with-heic`.
 
 ### Permission Denied
 

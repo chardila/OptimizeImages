@@ -22,8 +22,8 @@ ext="${file##*.}"
 
 # Validate that it's actually an image using MIME type
 mime_type=$(file -b --mime-type "$file" 2>/dev/null)
-if [[ ! "$mime_type" =~ ^image/(jpeg|png)$ ]]; then
-    echo "Error: The file is not a valid JPG or PNG image (detected type: $mime_type)"
+if [[ ! "$mime_type" =~ ^image/(jpeg|png|heic|heif)$ ]]; then
+    echo "Error: The file is not a valid JPG, PNG, or HEIC image (detected type: $mime_type)"
     exit 1
 fi
 
@@ -154,6 +154,61 @@ optimize_png() {
     mv "$new_file" "$file"
     echo "✅ Converted from PNG to JPG: $file"
     
+
+    if [ $current_size -gt $max_size ]; then
+        echo "⚠️  Warning: Could not reduce the file to less than 500KB"
+    fi
+}
+
+# Function to convert HEIC images to JPG
+optimize_heic() {
+    echo "Converting HEIC to JPG..."
+    local max_size=512000  # 500KB in bytes
+    local quality=85
+    local min_quality=60
+    local new_file="${file%.*}.jpg"
+    
+    # Create backup of original file
+    echo "Creating backup of original file..."
+    cp "$file" "${file}.backup" || {
+        echo "Error creating file backup"
+        exit 1
+    }
+    
+    # Mark that the file will be processed
+    file_processed=true
+    
+    # Convert HEIC to JPG
+    convert "$file" -resize '1200x>' -quality $quality -strip "$new_file" || {
+        echo "Error converting HEIC to JPG"
+        mv "${file}.backup" "$file"
+        exit 1
+    }
+    
+    # Optimize JPG
+    jpegoptim --max=500k "$new_file" 2>/dev/null
+    current_size=$(stat -c%s "$new_file" 2>/dev/null || stat -f%z "$new_file" 2>/dev/null)
+    
+    # Reduce quality iteratively if necessary
+    while [ $current_size -gt $max_size ] && [ $quality -ge $min_quality ]; do
+        quality=$((quality - 5))
+        echo "Reducing JPG quality to $quality..."
+        convert "${file}.backup" -resize '1200x>' -quality $quality -strip "$new_file" || {
+            echo "Error reducing quality"
+            rm -f "$new_file"
+            mv "${file}.backup" "$file"
+            exit 1
+        }
+        jpegoptim --max=500k "$new_file" 2>/dev/null
+        current_size=$(stat -c%s "$new_file" 2>/dev/null || stat -f%z "$new_file" 2>/dev/null)
+    done
+    
+    # Remove original HEIC file and keep the new JPG
+    # We do NOT rename new_file back to file because we want the .jpg extension
+    rm -f "$file"
+    file="$new_file" # Update the file variable to point to the new JPG
+    echo "✅ Converted from HEIC to JPG: $file"
+    
     if [ $current_size -gt $max_size ]; then
         echo "⚠️  Warning: Could not reduce the file to less than 500KB"
     fi
@@ -167,8 +222,10 @@ if [[ "$ext_lower" == "jpg" || "$ext_lower" == "jpeg" ]]; then
     optimize_jpg
 elif [[ "$ext_lower" == "png" ]]; then
     optimize_png
+elif [[ "$ext_lower" == "heic" || "$ext_lower" == "heif" ]]; then
+    optimize_heic
 else
-    echo "Unsupported file format. Only JPG and PNG images are supported."
+    echo "Unsupported file format. Only JPG, PNG, and HEIC images are supported."
     # Remove backup if not processed
     rm -f "${file}.backup"
     exit 1
